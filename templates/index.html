@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RadiScanAi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class', // Enable dark mode based on 'dark' class on <html>
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#4f46e5', // Indigo-600 for accent
+                        'primary-darker': '#3730a3', // Indigo-800
+                        'bg-light': '#f8fafc', // Slate-50
+                        'bg-dark': '#0f172a', // Slate-900
+                        'card-light': '#ffffff',
+                        'card-dark': '#1e293b', // Slate-800
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <style>
+        /* Base styling for smooth transitions */
+        .status-indicator, .result-card, .btn, .upload-area, .container {
+            transition: all 0.3s ease-in-out;
+        }
+
+        /* Custom scrollbar styling for a darker theme (will adapt better with the dark mode) */
+        .dark ::-webkit-scrollbar { width: 8px; }
+        .dark ::-webkit-scrollbar-track { background: #0f172a; }
+        .dark ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        .dark ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        
+        /* Base scrollbar styling for light theme */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #aaa; }
+    </style>
+</head>
+<body class="bg-bg-light dark:bg-bg-dark text-gray-900 dark:text-gray-100 min-h-screen p-4 md:p-10 font-sans antialiased">
+
+    <div class="max-w-7xl mx-auto space-y-8">
+        <header class="flex flex-col p-6 rounded-t-2xl shadow-xl bg-primary dark:bg-primary-darker text-white">
+            
+            <div class="flex justify-between items-start w-full"> 
+                
+                <div class="text-left mb-4 md:mb-0">
+                    <h1 class="text-4xl font-extrabold flex items-center">
+                        <i data-lucide="heart-pulse" class="inline-block mr-3 w-8 h-8 text-white"></i>
+                        RadiScanAi
+                    </h1>
+                    <p class="text-lg opacity-90">AI-powered analysis of chest CT scans for lung cancer detection</p>
+                </div>
+                
+                <button id="themeToggle" class="p-3 bg-white/20 hover:bg-white/30 rounded-full transition duration-200 shadow-inner mt-1 md:mt-2 self-start" onclick="toggleDarkMode()">
+                    <i data-lucide="moon" id="themeIcon" class="w-5 h-5"></i>
+                </button>
+                
+            </div>
+            
+            <div class="text-sm opacity-80 mt-2">
+                <i data-lucide="eye" class="inline-block w-4 h-4 mr-1"></i> CT Scan Validation: ENABLED | 
+                <i data-lucide="target" class="inline-block w-4 h-4 mr-1"></i> Confidence Threshold: 70%
+            </div>
+            
+        </header>
+
+        <div class="container grid lg:grid-cols-3 gap-8 p-6 md:p-10 bg-card-light dark:bg-card-dark rounded-b-2xl shadow-xl">
+            
+            <div class="lg:col-span-2 space-y-6">
+                
+                <div class="upload-section bg-gray-50 dark:bg-gray-700/30 p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-md">
+                    <h2 class="text-2xl font-semibold mb-4 text-primary dark:text-primary/70 flex items-center">
+                        <i data-lucide="upload" class="w-6 h-6 mr-2"></i> Upload CT Scan
+                    </h2>
+                    <p class="text-gray-600 dark:text-gray-400 mb-4">Upload a chest CT scan image for AI analysis</p>
+                    
+                    <div class="upload-area text-center p-12 border-4 border-dashed border-primary/50 dark:border-primary/30 rounded-2xl bg-white dark:bg-gray-700/50 hover:border-primary dark:hover:border-primary transition duration-300 shadow-inner cursor-pointer" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                        <i data-lucide="upload-cloud" class="w-16 h-16 text-primary mb-4 mx-auto block"></i>
+                        <h3 class="text-xl font-bold text-gray-800 dark:text-gray-200">Drag & Drop or Click to Browse</h3>
+                        <p class="text-gray-500 dark:text-gray-400 mt-1">Supported formats: PNG, JPG, JPEG, TIFF, BMP</p>
+                        <div class="file-info mt-4 bg-gray-100 dark:bg-gray-800 p-3 rounded-lg text-sm border border-gray-300 dark:border-gray-700 text-left" id="fileInfo">
+                            No file selected
+                        </div>
+                    </div>
+                    
+                    <input type="file" id="fileInput" accept="image/*" style="display: none;" onchange="handleFileSelect(this.files[0])">
+                    
+                    <div class="flex flex-wrap justify-center mt-6 space-x-3">
+                        <button class="btn bg-primary hover:bg-primary-darker text-white font-bold py-3 px-8 rounded-full shadow-lg hover:shadow-xl transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center" onclick="predict()" id="predictBtn" disabled>
+                            <i data-lucide="search" class="w-5 h-5 mr-2"></i> Analyze CT Scan
+                        </button>
+                        <button class="btn bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:shadow-xl transition duration-200 flex items-center" onclick="checkModelStatus()">
+                            <i data-lucide="refresh-cw" class="w-5 h-5 mr-2"></i> Check Model Status
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="results-section bg-card-light dark:bg-card-dark p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                    <h2 class="text-2xl font-semibold mb-4 text-primary dark:text-primary/70 flex items-center">
+                        <i data-lucide="clipboard-list" class="w-6 h-6 mr-2"></i> Analysis Results
+                    </h2>
+                    
+                    <div class="loading text-center p-10 hidden" id="loading">
+                        <div class="spinner border-t-4 border-primary dark:border-primary-darker border-opacity-70 dark:border-opacity-70 border-solid w-12 h-12 rounded-full animate-spin mx-auto mb-4"></div>
+                        <p class="text-lg font-medium dark:text-gray-300">Analyzing CT Scan... Please wait</p>
+                        <p class="text-sm text-gray-500 mt-1 dark:text-gray-400">Validating image and running AI analysis</p>
+                    </div>
+                    
+                    <div id="results" class="space-y-4">
+                        <div class="result-card bg-gray-100 dark:bg-gray-800 p-5 rounded-lg border-l-4 border-primary">
+                            <p class="font-medium">Upload a CT scan to see analysis results</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">The system will validate if the image appears to be a proper CT scan</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            
+            <div class="lg:col-span-1 space-y-6">
+                
+                <div class="result-card bg-card-light dark:bg-card-dark p-6 rounded-xl shadow-lg border-l-4 border-primary dark:border-primary/50">
+                    <h3><i data-lucide="bar-chart-3" class="w-5 h-5 mr-2 inline text-green-500"></i> Model Status</h3>
+                    <div id="modelStatus" class="mt-3 text-sm space-y-2">Checking...</div>
+                </div>
+
+                <div class="result-card bg-card-light dark:bg-card-dark p-6 rounded-xl shadow-lg border-l-4 border-yellow-500 dark:border-yellow-600">
+                    <h3><i data-lucide="lightbulb" class="w-5 h-5 mr-2 inline text-yellow-500"></i> Important Notes</h3>
+                    <ul class="list-disc pl-5 mt-3 text-sm space-y-1 text-gray-600 dark:text-gray-400">
+                        <li>Only upload chest CT scan images</li>
+                        <li>Images are validated for CT scan characteristics</li>
+                        <li>Low confidence predictions (&lt;70%) are flagged</li>
+                        <li>Always consult healthcare professionals</li>
+                    </ul>
+                </div>
+                
+                <div class="result-card bg-card-light dark:bg-card-dark p-6 rounded-xl shadow-lg border-l-4 border-red-500 dark:border-red-600">
+                    <h3><i data-lucide="info" class="w-5 h-5 mr-2 inline text-red-500"></i> Important Notice</h3>
+                    <p class="text-sm mt-3 text-gray-700 dark:text-gray-300">This AI analysis is for assistance only. Always consult with a qualified healthcare professional for medical diagnosis and treatment decisions.</p>
+                    <p class="text-xs font-semibold text-red-500 dark:text-red-400 mt-2">Disclaimer: The AI model is trained on specific data and may not be accurate for all cases. Human expert review is essential.</p>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <div id="messageBox" class="fixed bottom-5 right-5 z-50"></div>
+
+    <script>
+        let currentFile = null;
+        let isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        
+        // Initial setup for dark mode based on system preference
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            isDarkMode = true;
+        } else {
+            document.documentElement.classList.remove('dark');
+            isDarkMode = false;
+        }
+
+        function updateThemeIcon() {
+            const icon = document.getElementById('themeIcon');
+            if (!icon) return;
+            if (isDarkMode) {
+                icon.setAttribute('data-lucide', 'sun');
+                icon.classList.remove('text-primary'); // Adjust color if needed
+            } else {
+                icon.setAttribute('data-lucide', 'moon');
+                icon.classList.remove('text-gray-800'); // Adjust color if needed
+            }
+            lucide.createIcons(); // Re-render icon
+        }
+
+        function toggleDarkMode() {
+            isDarkMode = !isDarkMode;
+            if (isDarkMode) {
+                document.documentElement.classList.add('dark');
+                localStorage.theme = 'dark';
+            } else {
+                document.documentElement.classList.remove('dark');
+                localStorage.theme = 'light';
+            }
+            updateThemeIcon();
+        }
+
+        window.onload = () => {
+             checkModelStatus();
+             updateThemeIcon(); // Set initial icon state
+        };
+        
+        // Drag and drop functionality
+        const uploadArea = document.getElementById('uploadArea');
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('ring-4', 'ring-primary', 'ring-opacity-50');
+        });
+        
+        uploadArea.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('ring-4', 'ring-primary', 'ring-opacity-50');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('ring-4', 'ring-primary', 'ring-opacity-50');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileSelect(files[0]);
+            }
+        });
+
+        // Custom Message Box function (replacing alert())
+        function showMessage(message, type = 'info') {
+            const box = document.createElement('div');
+            let bgColor, icon;
+            
+            switch (type) {
+                case 'error':
+                    bgColor = 'bg-red-500';
+                    icon = 'alert-triangle';
+                    break;
+                case 'warning':
+                    bgColor = 'bg-yellow-500';
+                    icon = 'alert-octagon';
+                    break;
+                case 'success':
+                    bgColor = 'bg-green-500';
+                    icon = 'check-circle';
+                    break;
+                default:
+                    bgColor = 'bg-blue-500';
+                    icon = 'info';
+            }
+
+            box.className = `${bgColor} text-white p-4 mb-2 rounded-lg shadow-xl flex items-center space-x-3 transform transition-all duration-300`;
+            box.innerHTML = `<i data-lucide="${icon}" class="w-5 h-5"></i><span>${message}</span>`;
+            
+            const messageBox = document.getElementById('messageBox');
+            messageBox.appendChild(box);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                box.classList.add('opacity-0', 'translate-x-full');
+                box.addEventListener('transitionend', () => messageBox.removeChild(box));
+            }, 5000);
+        }
+        
+        function handleFileSelect(file) {
+            if (file) {
+                currentFile = file;
+                document.getElementById('fileInfo').innerHTML = 
+                    `<i data-lucide="file" class="inline-block w-4 h-4 mr-1 text-primary dark:text-white"></i> <strong>Selected:</strong> ${file.name}<br>
+                    <i data-lucide="hard-drive" class="inline-block w-4 h-4 mr-1 text-primary dark:text-white"></i> <strong>Size:</strong> ${(file.size / 1024 / 1024).toFixed(2)} MB<br>
+                    <i data-lucide="tag" class="inline-block w-4 h-4 mr-1 text-primary dark:text-white"></i> <strong>Type:</strong> ${file.type}`;
+                document.getElementById('predictBtn').disabled = false;
+                lucide.createIcons();
+            }
+        }
+        
+        // --- START JS CLASS MAPPINGS FOR DYNAMIC UI UPDATES ---
+        
+        // Tailwind/Lucide equivalents for statuses
+        const statusMap = {
+            'good': { classes: 'bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300 border-green-500', icon: 'check-circle', text: 'Model Loaded & Ready' },
+            'warning': { classes: 'bg-yellow-100 dark:bg-yellow-900/50 text-yellow-700 dark:text-yellow-300 border-yellow-500', icon: 'alert-triangle', text: 'Model File Exists (Not Loaded)' },
+            'danger': { classes: 'bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 border-red-500', icon: 'x-circle', text: 'No Model Found' },
+            'error': { classes: 'bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 border-red-500', icon: 'x-octagon', text: 'Error checking model status' },
+            'info': { classes: 'bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 border-blue-500', icon: 'info' }
+        };
+
+        async function checkModelStatus() {
+            try {
+                const response = await fetch('/model_status');
+                const data = await response.json();
+                
+                const statusDiv = document.getElementById('modelStatus');
+                statusDiv.innerHTML = ''; // Clear previous content
+
+                let statusKey;
+                if (data.model_loaded) {
+                    statusKey = 'good';
+                } else if (data.model_exists) {
+                    statusKey = 'warning';
+                } else {
+                    statusKey = 'danger';
+                }
+                
+                const statusConfig = statusMap[statusKey];
+                
+                statusDiv.innerHTML += `
+                    <div class="status-indicator p-3 rounded-lg border-l-4 font-semibold flex items-center ${statusConfig.classes}">
+                        <i data-lucide="${statusConfig.icon}" class="w-5 h-5 mr-2"></i> 
+                        ${statusConfig.text}
+                    </div>
+                `;
+                
+                statusDiv.innerHTML += `
+                    <p class="mt-4 font-medium dark:text-gray-300">Supported Conditions:</p>
+                    <ul class="list-disc pl-5 text-sm dark:text-gray-400 space-y-1">
+                        ${data.classes.map(cls => `<li>${cls}</li>`).join('')}
+                    </ul>
+                    <div class="validation-info mt-4 p-3 bg-gray-100 dark:bg-gray-700 rounded-lg text-xs border border-gray-300 dark:border-gray-600 space-y-1">
+                        <p class="font-semibold dark:text-gray-200">
+                            <i data-lucide="shield-check" class="inline-block w-4 h-4 mr-1 text-green-500"></i>
+                            <strong>Validation:</strong> ${data.validation_enabled ? 'Enabled' : 'Disabled'}
+                        </p>
+                        <p class="font-semibold dark:text-gray-200">
+                            <i data-lucide="ruler" class="inline-block w-4 h-4 mr-1 text-primary"></i>
+                            <strong>Confidence Threshold:</strong> ${(data.confidence_threshold * 100)}%
+                        </p>
+                    </div>
+                `;
+                 lucide.createIcons(); // Re-render icons after DOM updates
+            } catch (error) {
+                const errorConfig = statusMap['error'];
+                document.getElementById('modelStatus').innerHTML = 
+                    `<div class="status-indicator p-3 rounded-lg border-l-4 font-semibold flex items-center ${errorConfig.classes}">
+                        <i data-lucide="${errorConfig.icon}" class="w-5 h-5 mr-2"></i> 
+                        ${errorConfig.text}
+                    </div>`;
+                lucide.createIcons(); // Re-render icons after DOM updates
+            }
+        }
+        
+        async function predict() {
+            if (!currentFile) {
+                showMessage('Please select a CT scan image first.', 'warning');
+                return;
+            }
+            
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+            const predictBtn = document.getElementById('predictBtn');
+            
+            loading.classList.remove('hidden');
+            results.innerHTML = '';
+            predictBtn.disabled = true;
+            
+            const formData = new FormData();
+            formData.append('file', currentFile);
+            
+            try {
+                // Implementing basic exponential backoff
+                const maxRetries = 3;
+                let response;
+                let data;
+
+                for (let i = 0; i < maxRetries; i++) {
+                    response = await fetch('/predict', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
+                    data = await response.json();
+                    
+                    if (response.ok) {
+                        break;
+                    } else if (response.status !== 429 && response.status < 500) {
+                        // Non-retryable error (e.g., bad request 4xx)
+                        break;
+                    } else if (i < maxRetries - 1) {
+                        // Retryable error (e.g., server error 5xx or throttling 429)
+                        const delay = Math.pow(2, i) * 1000;
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                    }
+                }
+                
+                loading.classList.add('hidden');
+                predictBtn.disabled = false;
+                
+                if (response.ok) {
+                    displayResults(data);
+                } else {
+                    results.innerHTML = `
+                        <div class="result-card bg-red-100 dark:bg-red-900/50 p-5 rounded-lg border-l-4 border-red-600 shadow-md">
+                            <h3 class="text-xl font-bold text-red-800 dark:text-red-300 flex items-center">
+                                <i data-lucide="alert-octagon" class="w-6 h-6 mr-2"></i> ${data.error || 'Prediction Error'}
+                            </h3>
+                            <p class="mt-2 text-gray-700 dark:text-gray-300">${data.message || 'An error occurred during prediction.'}</p>
+                            ${data.advice ? `<p class="mt-2 text-sm text-red-600 dark:text-red-400"><strong>Advice:</strong> ${data.advice}</p>` : ''}
+                        </div>
+                    `;
+                    lucide.createIcons();
+                }
+            } catch (error) {
+                loading.classList.add('hidden');
+                predictBtn.disabled = false;
+                results.innerHTML = `
+                    <div class="result-card bg-red-100 dark:bg-red-900/50 p-5 rounded-lg border-l-4 border-red-600 shadow-md">
+                        <h3 class="text-xl font-bold text-red-800 dark:text-red-300 flex items-center">
+                            <i data-lucide="wifi-off" class="w-6 h-6 mr-2"></i> Network/API Error
+                        </h3>
+                        <p class="mt-2 text-gray-700 dark:text-gray-300">${error.message}. Please check your connection or API status.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        }
+        
+        function displayResults(data) {
+            const results = document.getElementById('results');
+            results.innerHTML = '';
+            
+            // Reusable class configuration for result sections
+            const classes = {
+                cardBase: 'result-card p-5 rounded-xl shadow-md space-y-3',
+                warningCard: 'bg-yellow-100 dark:bg-yellow-900/50 border-yellow-600',
+                successCard: 'bg-green-100 dark:bg-green-900/50 border-green-600',
+                medicalInfo: 'bg-blue-50 dark:bg-primary-darker/30 border-blue-600',
+                barFill: 'confidence-fill h-full rounded-full transition-all duration-500',
+            };
+            
+            // Handle low confidence warnings
+            if (data.warning) {
+                results.innerHTML += `
+                    <div class="${classes.cardBase} ${classes.warningCard} border-l-4">
+                        <h3 class="text-xl font-bold text-yellow-800 dark:text-yellow-300 flex items-center">
+                            <i data-lucide="alert-triangle" class="w-6 h-6 mr-2"></i> ${data.warning}
+                        </h3>
+                        <p class="font-medium text-gray-800 dark:text-gray-200"><strong>Prediction:</strong> ${data.predicted_class}</p>
+                        <p><strong>Confidence:</strong> ${data.confidence_percentage.toFixed(2)}%</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-400"><strong>Message:</strong> ${data.message}</p>
+                        ${data.advice ? `<p class="text-sm text-yellow-700 dark:text-yellow-400"><strong>Advice:</strong> ${data.advice}</p>` : ''}
+                        
+                        <div class="confidence-bar w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-full mt-4">
+                            <div class="${classes.barFill} bg-yellow-500" style="width: ${data.confidence_percentage}%"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="${classes.cardBase} bg-card-light dark:bg-card-dark border border-gray-200 dark:border-gray-700">
+                        <h3 class="font-bold flex items-center text-primary dark:text-white">
+                            <i data-lucide="lightbulb" class="w-5 h-5 mr-2"></i> Recommendation
+                        </h3>
+                        <p class="text-sm dark:text-gray-300">This prediction has low confidence. Please:</p>
+                        <ul class="list-disc pl-5 text-sm dark:text-gray-400 space-y-1">
+                            <li>Upload a clear chest CT scan image</li>
+                            <li>Ensure the image shows lung anatomy</li>
+                            <li>Consult with a radiologist for accurate diagnosis</li>
+                            <li>Verify the image is a proper CT scan</li>
+                        </ul>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+            
+            // Handle successful predictions
+            const medicalInfo = data.medical_info;
+            
+            let urgencyConfig = statusMap['info']; // Default info
+            if (medicalInfo.urgency === 'High') urgencyConfig = statusMap['warning'];
+            if (medicalInfo.urgency === 'Very High') urgencyConfig = statusMap['danger'];
+            
+            const confidenceBarColor = urgencyConfig.icon === 'x-circle' ? 'bg-red-500' : 'bg-green-500';
+
+            results.innerHTML += `
+                <div class="${classes.cardBase} prediction-result bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-center space-y-4">
+                    <h2 class="text-2xl font-extrabold text-primary dark:text-primary-darker">
+                        <i data-lucide="clipboard-check" class="inline-block w-6 h-6 mr-2"></i> Prediction Result
+                    </h2>
+                    <div class="status-indicator p-3 rounded-xl font-bold uppercase text-lg ${urgencyConfig.classes} border-l-4 border-r-4">
+                            ${data.predicted_class.toUpperCase()}
+                    </div>
+                    <p class="text-lg"><strong>Confidence:</strong> <span class="text-primary font-bold">${data.confidence_percentage.toFixed(2)}%</span></p>
+                    
+                    <div class="confidence-bar w-full h-3 bg-gray-200 dark:bg-gray-700 rounded-full mx-auto">
+                        <div class="${classes.barFill} ${confidenceBarColor}" style="width: ${data.confidence_percentage}%"></div>
+                    </div>
+                    
+                    ${data.validation ? `<div class="validation-info p-2 bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300 rounded-lg text-sm font-medium flex items-center justify-center">
+                        <i data-lucide="check-circle" class="w-4 h-4 mr-2"></i> ${data.validation}
+                    </div>` : ''}
+                    
+                    ${data.original_image_size ? `<div class="validation-info p-2 bg-gray-100 dark:bg-gray-700/50 text-gray-700 dark:text-gray-300 rounded-lg text-sm font-medium flex items-center justify-center">
+                        <i data-lucide="maximize" class="w-4 h-4 mr-2"></i> Original size: ${data.original_image_size}
+                    </div>` : ''}
+                </div>
+                
+                <div class="${classes.cardBase} ${classes.medicalInfo} border-l-4">
+                    <h3 class="text-xl font-bold text-blue-800 dark:text-blue-400 flex items-center">
+                        <i data-lucide="stethoscope" class="w-6 h-6 mr-2"></i> Medical Assessment
+                    </h3>
+                    <p class="text-sm dark:text-gray-300"><strong>Description:</strong> ${medicalInfo.description}</p>
+                    <p class="text-sm dark:text-gray-300"><strong>Severity:</strong> ${medicalInfo.severity}</p>
+                    <p class="text-sm dark:text-gray-300">
+                        <strong>Urgency:</strong> 
+                        <span class="status-indicator inline-block px-3 py-1 rounded-full text-xs font-bold ${urgencyConfig.classes}">
+                            ${medicalInfo.urgency}
+                        </span>
+                    </p>
+                    
+                    <h4 class="font-bold text-lg border-t pt-3 mt-3 border-gray-300 dark:border-gray-600 flex items-center">
+                        <i data-lucide="list-checks" class="w-5 h-5 mr-2"></i> Recommendations:
+                    </h4>
+                    <ul class="list-disc pl-5 text-sm dark:text-gray-400 space-y-1">
+                        ${medicalInfo.recommendations.map(rec => `<li>${rec}</li>`).join('')}
+                    </ul>
+                </div>
+                
+                <div class="${classes.cardBase} bg-gray-100 dark:bg-gray-800 border-l-4 border-gray-400 dark:border-gray-600">
+                    <h3 class="font-bold text-lg flex items-center text-gray-800 dark:text-gray-200">
+                        <i data-lucide="pie-chart" class="w-5 h-5 mr-2"></i> All Predictions
+                    </h3>
+                    ${Object.entries(data.all_predictions).map(([className, info]) => `
+                        <div class="probability-item flex justify-between items-center py-2 px-3 bg-white dark:bg-gray-700 rounded-lg shadow-sm border-l-4 ${className === data.predicted_class ? 'border-primary dark:border-primary-darker' : 'border-gray-200 dark:border-gray-700'}">
+                            <span class="font-medium dark:text-gray-200">${className}</span>
+                            <span class="font-semibold text-primary dark:text-primary-darker">${info.percentage.toFixed(2)}%</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            lucide.createIcons(); // Re-render icons after dynamic content update
+        }
+    </script>
+</body>
+</html>

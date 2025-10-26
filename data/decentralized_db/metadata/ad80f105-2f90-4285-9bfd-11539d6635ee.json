@@ -1,0 +1,35 @@
+{
+  "record_id": "ad80f105-2f90-4285-9bfd-11539d6635ee",
+  "patient_id": "PAT_62D0B82D",
+  "timestamp": "2025-10-26T08:41:06.573943",
+  "original_filename": "temp_b4a21163716843bb8dc0ce9c90017533_normal.jpg",
+  "file_size": 15362,
+  "file_hash": "b03d0e69194724f82f895c7a130036dbc9714766162ad88a5805b4db6be927fa",
+  "patient_info": {
+    "patient_id": "PAT_62D0B82D",
+    "age": "Unknown",
+    "gender": "Unknown",
+    "scan_date": "2025-10-26T08:41:06.573943",
+    "ai_prediction": "normal",
+    "confidence": 0.7226983904838562,
+    "all_predictions": {
+      "adenocarcinoma": {
+        "probability": 0.27705976366996765,
+        "percentage": 27.705976366996765
+      },
+      "large.cell.carcinoma": {
+        "probability": 0.00011565749446162954,
+        "percentage": 0.011565749446162954
+      },
+      "normal": {
+        "probability": 0.7226983904838562,
+        "percentage": 72.26983904838562
+      },
+      "squamous.cell.carcinoma": {
+        "probability": 0.00012613713624887168,
+        "percentage": 0.012613713624887168
+      }
+    },
+    "validation_result": "Valid CT scan image"
+  }
+}
