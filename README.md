@@ -78,6 +78,25 @@ Flask / FastAPI for web interface
 TailwindCSS + Lucide Icons for modern UI
 
 Cryptography for encrypted patient data storage
+## 🧠 Model Files
+
+Due to GitHub's 100 MB file size limit, all trained model files and archives are hosted externally on **Google Drive**.  
+You can download them from the links below ⬇️  
+
+| File | Description | Download Link |
+|------|--------------|----------------|
+| `best_custom_model.h5` | Optimized CNN model for lung cancer classification | [📥 Download from Google Drive](https://drive.google.com/file/d/1tEzfVgVbkQz4BQQnF1NyfqpdqXg4Nb9M/view?usp=sharing) |
+| `chest_ct_model.h5` | Baseline model trained on chest CT dataset | [📥 Download from Google Drive](https://drive.google.com/file/d/1gUTXcEqkOI7FmV0_AT2hzlEftc_Z1LRI/view?usp=sharing) |
+| `final_custom_cnn_model.h5` | Final deployed model for RadiScanAi system | [📥 Download from Google Drive](https://drive.google.com/file/d/1Ii9lFqGn_Ui_94wFrJBCne23VFEgJbwi/view?usp=sharing) |
+| `archive.zip` | Compressed project dataset and configuration files | [📥 Download from Google Drive](https://drive.google.com/drive/folders/1UsCSOq_qigYKKWhdQiI2_q9yxBVS-8du?usp=sharing) |
+
+---
+
+> ⚠️ **Note:**  
+> - These files are large (100–160 MB each).  
+> - Download them before running the `clinical_analysis.py` or web interface (`app.py`).  
+> - Ensure they are placed in the `models/` directory before execution.
+
 
 ## 📊 Model Performance
 
@@ -111,6 +130,10 @@ RadiScanAi/
 ```
 ## 💖 Contribution
 This project is open-source. Feel free to fork, suggest improvements, or contribute enhancements
+---
+
+
+---
 
 ## 🚀 Let's Connect
 
